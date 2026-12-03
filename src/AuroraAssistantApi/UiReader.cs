@@ -23,6 +23,26 @@ namespace AuroraAssistantApi
     /// </summary>
     internal static class UiReader
     {
+        /// <summary>
+        /// TreeNode.FullPath, without its InvalidOperationException for a node that has left its TreeView:
+        /// Aurora rebuilds some trees inside its own AfterSelect handlers, so by the time ours runs (or the
+        /// window is read) the node can be detached. Builds the path from the parents in that case.
+        /// </summary>
+        public static string SafePath(TreeNode node)
+        {
+            if (node == null)
+                return null;
+            if (node.TreeView != null)
+            {
+                try { return node.FullPath; }
+                catch (InvalidOperationException) { }
+            }
+            var path = node.Text;
+            for (var p = node.Parent; p != null; p = p.Parent)
+                path = p.Text + "\\" + path;
+            return path;
+        }
+
         public static Dictionary<string, object> Read(Control control, ReadOptions opt)
         {
             var node = new Dictionary<string, object>
@@ -75,7 +95,7 @@ namespace AuroraAssistantApi
                     ReadListView(lv, node, opt);
                     break;
                 case TreeView tv:
-                    node["selected"] = tv.SelectedNode?.FullPath;
+                    node["selected"] = SafePath(tv.SelectedNode);
                     node["nodes"] = ReadTreeNodes(tv.Nodes, opt, new int[] { 0 });
                     break;
                 case DataGridView grid:
