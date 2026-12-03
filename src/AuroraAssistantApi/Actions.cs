@@ -123,17 +123,28 @@ namespace AuroraAssistantApi
                         case ListBox lb:
                             index = index >= 0 ? index : Find(lb.Items.Cast<object>().Select(o => lb.GetItemText(o)), value);
                             if (index < 0 || index >= lb.Items.Count) return "item not found";
-                            perform = () => { lb.ClearSelected(); lb.SelectedIndex = index; };
+                            // No ClearSelected first: it raises SelectedIndexChanged with nothing selected, and
+                            // Aurora's handlers pass the null SelectedValue on (Economics Industry list lstPI ->
+                            // "Function #2220: Object reference not set"). Select, then drop any others.
+                            perform = () =>
+                            {
+                                lb.SelectedIndex = index;
+                                if (lb.SelectionMode == SelectionMode.MultiSimple || lb.SelectionMode == SelectionMode.MultiExtended)
+                                    foreach (var other in lb.SelectedIndices.Cast<int>().Where(s => s != index).ToList())
+                                        lb.SetSelected(other, false);
+                            };
                             return null;
                         case ListView lv:
                             index = index >= 0 ? index : Find(lv.Items.Cast<ListViewItem>().Select(it => it.Text), value);
                             if (index < 0 || index >= lv.Items.Count) return "row not found";
+                            // Select the new row before clearing the others, as a click does, so selection
+                            // handlers never see an empty selection (Aurora's read SelectedItems[0]).
                             perform = () =>
                             {
-                                lv.SelectedItems.Cast<ListViewItem>().ToList().ForEach(it => it.Selected = false);
                                 var item = lv.Items[index];
                                 item.Selected = true;
                                 item.Focused = true;
+                                lv.SelectedItems.Cast<ListViewItem>().Where(it => it != item).ToList().ForEach(it => it.Selected = false);
                                 item.EnsureVisible();
                             };
                             return null;
