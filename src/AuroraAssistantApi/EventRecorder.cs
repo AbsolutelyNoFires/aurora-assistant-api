@@ -224,9 +224,9 @@ namespace AuroraAssistantApi
                     lv.ItemChecked += (s, e) => Changed(lv, "check", (e.Item.Checked ? "checked: " : "unchecked: ") + RowText(e.Item));
                     break;
                 case TreeView tv:
-                    tv.AfterSelect += (s, e) => Changed(tv, "select", e.Node?.FullPath);
-                    tv.DoubleClick += (s, e) => Changed(tv, "doubleclick", tv.SelectedNode?.FullPath);
-                    tv.AfterCheck += (s, e) => Changed(tv, "check", (e.Node.Checked ? "checked: " : "unchecked: ") + e.Node.FullPath);
+                    tv.AfterSelect += (s, e) => Changed(tv, "select", UiReader.SafePath(e.Node));
+                    tv.DoubleClick += (s, e) => Changed(tv, "doubleclick", UiReader.SafePath(tv.SelectedNode));
+                    tv.AfterCheck += (s, e) => Changed(tv, "check", (e.Node.Checked ? "checked: " : "unchecked: ") + UiReader.SafePath(e.Node));
                     break;
                 case TabControl tabs:
                     tabs.SelectedIndexChanged += (s, e) => Changed(tabs, "tab", tabs.SelectedTab?.Text);
