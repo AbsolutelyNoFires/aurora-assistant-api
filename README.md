@@ -52,7 +52,7 @@ windows append (`Economics`, `Class Design`); the main map is `Tactical Map`.
 | GET | `/health` | `api`, `version`, Aurora checksum, map title (race, game date, wealth) |
 | GET | `/forms` | Open windows: `id`, `name`, `title`, `active`, … |
 | GET | `/forms/{name or id}` | The window as indented text (see below); `?format=json` for the tree, `hidden=1` to include hidden controls, `items=1` for all drop-down options, `alltree=1` to expand collapsed tree nodes, `max=N` rows per list (default 200) |
-| POST | `/forms/{window}/controls/{control}/{action}` | `click`, `set` (`value`: text, number, `true`/`false` for check/radio boxes), `select` (`value` or `index`; tree paths as `Parent > Child`; tab strips by tab text), `doubleclick` (optional `value` selects the item first). Arguments as query parameters or a JSON body; `wait` = ms to wait (default 3000) |
+| POST | `/forms/{window}/controls/{control}/{action}` | `click` (buttons, check boxes, radio buttons), `set` (`value`: text, number, `true`/`false` for check/radio boxes, which are clicked so the game's handler runs), `select` (`value` or `index`; tree paths as `Parent > Child`; tab strips by tab text), `doubleclick` (optional `value` selects the item first). Arguments as query parameters or a JSON body; `wait` = ms to wait (default 3000) |
 | GET | `/events?since=N&wait=ms&limit=N` | Long-poll the UI event stream |
 | GET | `/dialogs` | Open message boxes: `id`, `message`, `buttons` |
 | POST | `/dialogs/{id}/click?button=OK` | Press a message box button |
