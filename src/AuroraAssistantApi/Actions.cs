@@ -68,6 +68,28 @@ namespace AuroraAssistantApi
 
         private static List<Dialogs.Dialog> NonEmpty(List<Dialogs.Dialog> d) => d.Count == 0 ? null : d;
 
+        private static readonly System.Reflection.MethodInfo OnClick =
+            typeof(Control).GetMethod("OnClick", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        /// <summary>
+        /// A player's click. Buttons use PerformClick. Check boxes and radio buttons get OnClick, which is
+        /// what a mouse click (or BM_CLICK) ends in: it toggles the state, then raises Click.
+        /// </summary>
+        private static void Click(Control c)
+        {
+            c.FindForm()?.Activate();
+            if (c is IButtonControl button)
+                button.PerformClick();
+            else
+            {
+                try { OnClick.Invoke(c, new object[] { EventArgs.Empty }); }
+                catch (System.Reflection.TargetInvocationException e) when (e.InnerException != null)
+                {
+                    System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e.InnerException).Throw();
+                }
+            }
+        }
+
         /// <summary>Validate the action for this control and return the work to do, or an error.</summary>
         private static string Prepare(Control c, string action, Dictionary<string, string> args, out Action perform)
         {
@@ -79,12 +101,12 @@ namespace AuroraAssistantApi
             switch (action)
             {
                 case "click":
-                    if (c is IButtonControl button)
+                    if (c is IButtonControl || c is CheckBox || c is RadioButton)
                     {
-                        perform = () => { c.FindForm()?.Activate(); button.PerformClick(); };
+                        perform = () => Click(c);
                         return null;
                     }
-                    return "control is not a button";
+                    return "control is not a button, check box or radio button";
 
                 case "set":
                     if (value == null)
@@ -99,12 +121,26 @@ namespace AuroraAssistantApi
                             if (!decimal.TryParse(value, out var d)) return "value is not a number";
                             perform = () => num.Value = Math.Max(num.Minimum, Math.Min(num.Maximum, d));
                             return null;
+                        // Check boxes and radio buttons are clicked rather than assigned: Aurora handles many of
+                        // them in Click, so setting Checked changes the box without the game taking the change.
                         case CheckBox cb:
                             var on = value == "1" || value.Equals("true", StringComparison.OrdinalIgnoreCase) || value.Equals("checked", StringComparison.OrdinalIgnoreCase);
-                            perform = () => cb.Checked = on;
+                            perform = () =>
+                            {
+                                if (cb.Checked != on)
+                                    Click(cb);
+                                if (cb.Checked != on)
+                                    throw new InvalidOperationException("the game kept the box " + (cb.Checked ? "checked" : "unchecked"));
+                            };
                             return null;
                         case RadioButton rb:
-                            perform = () => rb.Checked = true;
+                            perform = () =>
+                            {
+                                if (!rb.Checked)
+                                    Click(rb);
+                                if (!rb.Checked)
+                                    throw new InvalidOperationException("the game did not select the radio button");
+                            };
                             return null;
                         case ComboBox combo when combo.DropDownStyle != ComboBoxStyle.DropDownList:
                             perform = () => combo.Text = value;
