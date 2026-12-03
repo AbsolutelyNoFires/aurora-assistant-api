@@ -40,8 +40,11 @@ namespace AuroraAssistantApi
                 var control = Lib.UIManager.IterateControls(form).FirstOrDefault(c => c.Name == controlName);
                 if (control == null)
                     return "control not found";
+                var hidden = HiddenTab(control);
+                if (hidden != null)
+                    return hidden;
                 if (!control.Visible || !control.Enabled)
-                    return "control is not visible and enabled";
+                    return control.Visible ? "control is disabled" : "control is not visible";
                 target = control;
                 return Prepare(control, action, args, out perform);
             });
@@ -169,6 +172,18 @@ namespace AuroraAssistantApi
                     return null;
             }
             return "unknown action (click, set, select, doubleclick)";
+        }
+
+        /// <summary>
+        /// An error naming the tab when the control sits on a tab page that is not showing. Control.Visible
+        /// does not always say so (pages that were never shown), and acting there does nothing for a player.
+        /// </summary>
+        private static string HiddenTab(Control c)
+        {
+            for (var p = c.Parent; p != null; p = p.Parent)
+                if (p is TabPage page && page.Parent is TabControl tabs && tabs.SelectedTab != page)
+                    return $"control is on tab \"{page.Text}\" of {tabs.Name}, which is not showing; select that tab first";
+            return null;
         }
 
         /// <summary>
